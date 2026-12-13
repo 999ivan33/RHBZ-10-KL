@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ПРОТОКОЛ: ПЕРИМЕТР — Тренажер РХБЗ (10 класс)</title>
+  <style>
+    /* ==========================================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И ТАКТИЧЕСКАЯ ПАЛИТРА КРИЗИСНОГО ЦЕНТРА
+       ========================================================================== */
+    :root {
+      --bg-void: #070b12;
+      --bg-panel: #0d1522;
+      --bg-card: #131f33;
+      --bg-card-hover: #192942;
+      --border-subtle: #233554;
+      --border-active: #38bdf8;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-cyan-glow: rgba(56, 189, 248, 0.25);
+      --accent-amber: #f59e0b;
+      --accent-amber-glow: rgba(245, 158, 11, 0.25);
+      --accent-red: #ef4444;
+      --accent-red-glow: rgba(239, 68, 68, 0.35);
+      --accent-green: #10b981;
+      --accent-green-glow: rgba(16, 185, 129, 0.25);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.04), transparent 25%),
+        radial-gradient(circle at 85% 30%, rgba(239, 68, 68, 0.04), transparent 25%),
+        linear-gradient(to right, rgba(35, 53, 84, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(35, 53, 84, 0.15) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    /* Режим защиты от выделения текста на тестовых экранах */
+    body.anti-cheat {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Вспышка тревоги на весь экран */
+    @keyframes alarmFlash {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0); }
+      50% { box-shadow: inset 0 0 90px 25px rgba(239, 68, 68, 0.65); }
+    }
+
+    .screen-alarm {
+      animation: alarmFlash 0.75s ease-in-out 4;
+    }
+
+    /* ==========================================================================
+       ВЕРХНЯЯ СТАТУС-ПАНЕЛЬ (HUD ШТАБА)
+       ========================================================================== */
+    .hud-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13, 21, 34, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 1.25rem;
+      display: none; /* Скрыта на стартовом экране 0 */
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-header.active {
+      display: flex;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      box-shadow: 0 0 10px var(--accent-red);
+      animation: pulseDot 1.5s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .hud-title {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+    }
+
+    .hud-squad {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Прогресс шагов 1–6 */
+    .hud-steps {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .step-pill {
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .step-pill.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan-glow);
+    }
+
+    .step-pill.done {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    /* Метрики справа: Таймер, Балл (до 5.0), Паника, Звук */
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .metric-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .metric-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .score-highlight {
+      color: var(--accent-green);
+    }
+
+    .timer-highlight {
+      color: var(--accent-amber);
+    }
+
+    .panic-bar-wrap {
+      width: 80px;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .panic-bar-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-amber), var(--accent-red));
+      transition: width 0.4s ease;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 0.4rem 0.65rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .icon-btn.muted {
+      color: var(--accent-red);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* ==========================================================================
+       ОСНОВНОЙ КОНТЕЙНЕР ЭКРАНОВ
+       ========================================================================== */
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeInScreen 0.35s ease forwards;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeInScreen {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Карточки и заголовки этапов */
+    .stage-header {
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--accent-cyan);
+      padding-left: 1rem;
+    }
+
+    .stage-tag {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.25rem;
+    }
+
+    .stage-title {
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.4rem;
+    }
+
+    .stage-desc {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+      line-height: 1.5;
+    }
+
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ==========================================================================
+       ЭКРАН 0: ИНИЦИАЛИЗАЦИЯ ШТАБА (РАЗРЫВ ШАБЛОНА + НЛП ПОГРУЖЕНИЕ)
+       ========================================================================== */
+    .init-hero {
+      text-align: center;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .init-hero::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-red), var(--accent-amber));
+    }
+
+    .badge-classified {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title {
+      font-family: var(--font-mono);
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(180deg, #ffffff 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      line-height: 1.6;
+    }
+
+    .btn-alarm-trigger {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: #fff;
+      border: 2px solid #f87171;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 1.15rem 2.25rem;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 30px var(--accent-red-glow);
+      animation: pulseAlarmBtn 2s infinite;
+      transition: transform 0.15s ease;
+    }
+
+    .btn-alarm-trigger:hover {
+      transform: scale(1.03);
+    }
+
+    @keyframes pulseAlarmBtn {
+      0%, 100% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 45px rgba(239, 68, 68, 0.85); }
+    }
+
+    /* Блок брифинга после нажатия сирены */
+    .briefing-box {
+      display: none;
+      text-align: left;
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 12px;
+      animation: fadeInScreen 0.4s ease forwards;
+    }
+
+    .briefing-box.visible {
+      display: block;
+    }
+
+    .briefing-alert-title {
+      font-family: var(--font-mono);
+      color: var(--accent-red);
+      font-weight: 800;
+      font-size: 1.1rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .briefing-text {
+      font-size: 1.05rem;
+      line-height: 1.65;
+      color: var(--text-main);
+      margin-bottom: 1.25rem;
+    }
+
+    .squad-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .tactical-input {
+      flex: 1;
+      min-width: 240px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-active);
+      color: var(--text-main);
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+
+    .tactical-input:focus {
+      box-shadow: 0 0 0 3px var(--accent-cyan-glow);
+    }
+
+    /* ==========================================================================
+       ОБЩИЕ КНОПКИ НАВИГАЦИИ И ВЫБОРА
+       ========================================================================== */
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #fff;
+      border: 1px solid var(--accent-cyan);
+      padding: 0.85rem 1.6rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-next-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .stage-score-note {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       ЭКРАН 1: РАЗВЕДКА И ИДЕНТИФИКАЦИЯ ОМП
+       ========================================================================== */
+    .intel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .intel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.25s;
+    }
+
+    .intel-card.solved-correct {
+      border-color: var(--accent-green);
+    }
+
+    .intel-card.solved-wrong {
+      border-color: var(--accent-red);
+    }
+
+    .intel-code {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent-amber);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .intel-report {
+      font-size: 0.98rem;
+      line-height: 1.55;
+      margin-bottom: 1rem;
+      background: rgba(7, 11, 18, 0.6);
+      padding: 0.9rem;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent-amber);
+    }
+
+    .intel-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 0.7rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .choice-btn.correct {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--accent-green);
+      color: #6ee7b7;
+    }
+
+    .choice-btn.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--accent-red);
+      color: #fca5a5;
+    }
+
+    .tactical-feedback {
+      margin-top: 0.85rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: none;
+    }
+
+    .tactical-feedback.show {
+      display: block;
+    }
+
+    /* ==========================================================================
+       ЭКРАН 2: АРСЕНАЛ РХБЗ — ПОДБОР ЭКИПИРОВКИ
+       ========================================================================== */
+    .arsenal-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    .mission-task-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-active);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .task-counter {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+      margin-bottom: 0.35rem;
+    }
+
+    .task-prompt {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .task-hint {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .gear-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1rem;
+    }
+
+    .gear-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .gear-card:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+
+    .gear-card.selected {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: 0 0 15px var(--accent-amber-glow);
+    }
+
+    .gear-icon {
+      font-size: 1.65rem;
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    .gear-name {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+      color: #fff;
+    }
+
+    .gear-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       ЭКРАН 3: КРИЗИС-МЕНЕДЖМЕНТ (АЛГОРИТМ, СХЕМА ХЛОР/АММИАК, ЧЕРНЫЙ ЛЕБЕДЬ)
+       ========================================================================== */
+    .round-timer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 0.65rem 1rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      font-family: var(--font-mono);
+    }
+
+    .sequence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin: 1rem 0;
+    }
+
+    .seq-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .seq-item:hover:not(.locked) {
+      border-color: var(--accent-cyan);
+    }
+
+    .seq-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--bg-void);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Интерактивная тактическая схема здания/ветра */
+    .tactical-map-svg {
+      width: 100%;
+      max-height: 290px;
+      background: #09111e;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      margin: 1rem 0;
+      display: block;
+    }
+
+    .map-zone-btn {
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .map-zone-btn:hover {
+      opacity: 0.85;
+    }
+
+    /* Внезапная вводная "Черный лебедь" */
+    .black-swan-banner {
+      background: linear-gradient(135deg, rgba(153, 27, 27, 0.35), rgba(13, 21, 34, 0.95));
+      border: 2px solid var(--accent-red);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ==========================================================================
+       ЭКРАН 4: ИНФОРМАЦИОННЫЙ ФИЛЬТР (АНТИФЕЙК)
+       ========================================================================== */
+    .social-post-card {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+
+    .post-author {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .post-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent-amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--accent-amber);
+      font-family: var(--font-mono);
+    }
+
+    .post-body {
+      font-size: 1.12rem;
+      line-height: 1.55;
+      padding: 1rem;
+      background: var(--bg-void);
+      border-radius: 10px;
+      border-left: 3px solid var(--accent-cyan);
+      margin-bottom: 1.25rem;
+    }
+
+    .factcheck-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .btn-fact-true {
+      background: rgba(16, 185, 129, 0.15);
+      border: 2px solid var(--accent-green);
+      color: #6ee7b7;
+      padding: 0.9rem;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-fact-true:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-fact-fake {
+      background: rgba(239, 68, 68, 0.15);
+      border: 2px solid var(--accent-red);
+      color: #fca5a5;
+      padding: 0.9rem;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-fact-fake:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    /* ==========================================================================
+       ЭКРАН 5: ФИНАЛЬНЫЙ КОНТРОЛЬНЫЙ ТЕСТ (5 ВОПРОСОВ ПО 0.2 БАЛЛА)
+       ========================================================================== */
+    .quiz-progress-dots {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .q-dot {
+      flex: 1;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--bg-card);
+    }
+
+    .q-dot.active { background: var(--accent-cyan); }
+    .q-dot.correct { background: var(--accent-green); }
+    .q-dot.wrong { background: var(--accent-red); }
+
+    /* ==========================================================================
+       ЭКРАН 6: ДЕБРИФИНГ И ИТОГОВАЯ ОЦЕНКА (ДО 5.0 БАЛЛОВ)
+       ========================================================================== */
+    .debrief-hero {
+      text-align: center;
+      padding: 2rem 1.5rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-active);
+      border-radius: 16px;
+      margin-bottom: 1.5rem;
+    }
+
+    .final-grade-circle {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      margin: 1rem auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid var(--accent-green);
+      background: rgba(16, 185, 129, 0.1);
+      box-shadow: 0 0 30px var(--accent-green-glow);
+    }
+
+    .final-score-num {
+      font-family: var(--font-mono);
+      font-size: 2.35rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .final-score-max {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .school-mark-badge {
+      display: inline-block;
+      font-size: 1.3rem;
+      font-weight: 800;
+      padding: 0.45rem 1.25rem;
+      border-radius: 10px;
+      margin: 0.5rem 0;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .summary-table th {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    /* Модальное окно уведомлений / подтверждения (вместо alert/confirm) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 18, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-window {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-active);
+      border-radius: 14px;
+      max-width: 440px;
+      width: 100%;
+      padding: 1.5rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    /* Панель учителя (скрытый быстрый доступ в углу для навигации/коррекции) */
+    .teacher-dock {
+      position: fixed;
+      bottom: 10px;
+      right: 12px;
+      z-index: 90;
+      display: flex;
+      gap: 0.4rem;
+      opacity: 0.45;
+      transition: opacity 0.2s;
+    }
+
+    .teacher-dock:hover {
+      opacity: 1;
+    }
+
+    .teacher-mini-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .teacher-mini-btn:hover {
+      color: #fff;
+      border-color: var(--accent-cyan);
+    }
+
+    @media (max-width: 640px) {
+      .hud-steps { display: none; }
+      .factcheck-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+
+  <!-- ========================================================================
+       ВЕРХНЯЯ СТАТУС-ПАНЕЛЬ (HUD ОПЕРАТИВНОГО ШТАБА)
+       ======================================================================== -->
+  <header class="hud-header" id="hudHeader">
+    <div class="hud-brand">
+      <span class="status-dot"></span>
+      <div>
+        <div class="hud-title">ПРОТОКОЛ: ПЕРИМЕТР</div>
+        <div class="hud-squad" id="hudSquadName">Отряд: 10 класс</div>
+      </div>
+    </div>
+
+    <!-- Прогресс шагов 1–6 -->
+    <nav class="hud-steps" aria-label="Этапы миссии">
+      <span class="step-pill" data-step="1">1. Разведка</span>
+      <span class="step-pill" data-step="2">2. Арсенал</span>
+      <span class="step-pill" data-step="3">3. Шторм</span>
+      <span class="step-pill" data-step="4">4. Фильтр</span>
+      <span class="step-pill" data-step="5">5. Зачет</span>
+      <span class="step-pill" data-step="6">6. Итог</span>
+    </nav>
+
+    <!-- Таймер, Балл (до 5.0), Уровень паники, Звук -->
+    <div class="hud-metrics">
+      <div class="metric-box">
+        <div>
+          <span class="metric-label">Таймер урока</span>
+          <span class="metric-value timer-highlight" id="lessonTimerDisplay">40:00</span>
+        </div>
+        <button class="icon-btn" id="timerToggleBtn" title="Пауза / Старт таймера">⏸</button>
+      </div>
+
+      <div class="metric-box">
+        <div>
+          <span class="metric-label">Рейтинг (макс 5.0)</span>
+          <span class="metric-value score-highlight" id="totalScoreDisplay">0.0 / 5.0</span>
+        </div>
+      </div>
+
+      <div class="metric-box" title="Уровень паники/фона растет при ошибках">
+        <div>
+          <span class="metric-label">Фон / Паника: <span id="panicPercentText">15%</span></span>
+          <div class="panic-bar-wrap">
+            <div class="panic-bar-fill" id="panicBarFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="icon-btn" id="soundToggleBtn" title="Включить / выключить синтезатор звука">🔊 ЗВУК</button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ ЭКРАНОВ
+       ======================================================================== -->
+  <main class="main-stage">
+
+    <!-- ======================================================================
+         ЭКРАН 0: ИНИЦИАЛИЗАЦИЯ ШТАБА (РАЗРЫВ ШАБЛОНА + НЛП ПОГРУЖЕНИЕ)
+         ====================================================================== -->
+    <section class="screen active" id="screen-0">
+      <div class="init-hero">
+        <div class="badge-classified">ОБЗР • 10 КЛАСС • ОМП И РХБЗ</div>
+        <h1 class="hero-title">ПРОТОКОЛ: ПЕРИМЕТР</h1>
+        <p class="hero-subtitle">
+          Оперативный симулятор кризисного реагирования. Внимание: после активации протокола 
+          учебный класс переводится в режим аналитического штаба гражданской обороны.
+        </p>
+
+        <button class="btn-alarm-trigger" id="activateProtocolBtn">
+          ⚠ АКТИВИРОВАТЬ ПРОТОКОЛ ТРЕВОГИ
+        </button>
+
+        <!-- Скрытый брифинг, открывающийся после сирены -->
+        <div class="briefing-box" id="briefingBox">
+          <div class="briefing-alert-title">
+            <span>🚨 ВНИМАНИЕ ВСЕМ! СИГНАЛ ОПЕРАТИВНОГО ШТАБА</span>
+          </div>
+          <p class="briefing-text">
+            «Курсанты, отставить привычный ритм. С этой секунды вы — дежурная смена центра РХБ-разведки. 
+            На внешнем периметре зафиксирована серия нештатных инцидентов с признаками применения оружия массового поражения 
+            и выброса опасных веществ. У вас есть <strong>40 минут</strong>, чтобы распознать угрозы, подобрать защиту, 
+            вывести людей из зоны поражения и отсеять информационные фейки. Каждый верный шаг повышает ваш рейтинг выживания 
+            до максимальных <strong>5.0 баллов</strong>».
+          </p>
+
+          <div class="squad-form">
+            <input 
+              type="text" 
+              id="squadInput" 
+              class="tactical-input" 
+              placeholder="Введите позывной отряда или класс (например: 10-А / Альфа)" 
+              maxlength="32"
+            />
+            <button class="btn-primary" id="startMissionBtn">
+              ПРИСТУПИТЬ К ЭТАПУ 1 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 1: УРОВЕНЬ 1 — РАЗВЕДКА И ИДЕНТИФИКАЦИЯ ОМП (ДО 1.0 БАЛЛА)
+         ====================================================================== -->
+    <section class="screen" id="screen-1">
+      <div class="stage-header">
+        <div class="stage-tag">ЭТАП 1 ИЗ 5 • МАКСИМУМ 1.0 БАЛЛА</div>
+        <h2 class="stage-title">Уровень 1: Разведка и идентификация ОМП</h2>
+        <p class="stage-desc">
+          В штаб поступили 3 перехваченные сводки с датчиков и постов наблюдения. Проанализируйте поражающие факторы 
+          и определите вид оружия массового поражения для каждого сектора.
+        </p>
+      </div>
+
+      <div class="intel-grid" id="intelCardsContainer">
+        <!-- Карточки сводок генерируются из JS -->
+      </div>
+
+      <div class="btn-next-bar">
+        <div class="stage-score-note" id="stage1Status">Разобрано сводок: 0 из 3 | Набрано за этап: 0.00 / 1.00</div>
+        <button class="btn-primary" id="toStage2Btn" disabled>
+          ПЕРЕЙТИ В АРСЕНАЛ РХБЗ ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 2: УРОВЕНЬ 2 — АРСЕНАЛ РХБЗ: ПОДБОР ЭКИПИРОВКИ (ДО 1.0 БАЛЛА)
+         ====================================================================== -->
+    <section class="screen" id="screen-2">
+      <div class="stage-header">
+        <div class="stage-tag">ЭТАП 2 ИЗ 5 • МАКСИМУМ 1.0 БАЛЛА</div>
+        <h2 class="stage-title">Уровень 2: Арсенал РХБЗ — Подбор экипировки</h2>
+        <p class="stage-desc">
+          Сформируйте правильный комплект средств индивидуальной защиты (СИЗ) для трех боевых задач. 
+          Выберите нужные элементы из арсенала и нажмите «Подтвердить комплект».
+        </p>
+      </div>
+
+      <div class="arsenal-layout">
+        <div class="mission-task-box" id="arsenalTaskBox">
+          <!-- Динамическое задание 1..3 -->
+        </div>
+
+        <div class="gear-grid" id="gearGridContainer">
+          <!-- Карточки СИЗ генерируются из JS -->
+        </div>
+
+        <div id="arsenalFeedback" class="tactical-feedback"></div>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <button class="btn-primary" id="submitGearBtn">ПОДТВЕРДИТЬ КОМПЛЕКТ</button>
+          <button class="btn-primary" id="nextGearTaskBtn" style="display:none;">СЛЕДУЮЩАЯ ЗАДАЧА ➔</button>
+        </div>
+      </div>
+
+      <div class="btn-next-bar">
+        <div class="stage-score-note" id="stage2Status">Задач выполнено: 0 из 3 | Набрано за этап: 0.00 / 1.00</div>
+        <button class="btn-primary" id="toStage3Btn" disabled>
+          ПЕРЕЙТИ К КРИЗИС-МЕНЕДЖМЕНТУ ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 3: УРОВЕНЬ 3 — КРИЗИС-МЕНЕДЖМЕНТ И АЛГОРИТМ ДЕЙСТВИЙ (ДО 1.0 БАЛЛА)
+         ====================================================================== -->
+    <section class="screen" id="screen-3">
+      <div class="stage-header">
+        <div class="stage-tag">ЭТАП 3 ИЗ 5 • МАКСИМУМ 1.0 БАЛЛА</div>
+        <h2 class="stage-title">Уровень 3: Кризис-менеджмент и тактика выживания</h2>
+        <p class="stage-desc">
+          Критическая фаза. Время на принятие каждого решения ограничено таймером раунда (60 секунд). 
+          Действуйте четко по протоколу гражданской обороны.
+        </p>
+      </div>
+
+      <div class="panel-card">
+        <div class="round-timer-bar">
+          <span id="crisisRoundTitle">РАУНД 1 ИЗ 3: СИГНАЛ «ВНИМАНИЕ ВСЕМ!»</span>
+          <span>⏱ ОСТАЛОСЬ: <strong id="crisisRoundClock">60</strong> сек</span>
+        </div>
+
+        <div id="crisisRoundContent">
+          <!-- Динамический контент 3 раундов кризис-менеджмента -->
+        </div>
+
+        <div id="crisisFeedback" class="tactical-feedback"></div>
+
+        <div style="margin-top:1rem;">
+          <button class="btn-primary" id="nextCrisisRoundBtn" style="display:none;">СЛЕДУЮЩАЯ ВВОДНАЯ ➔</button>
+        </div>
+      </div>
+
+      <div class="btn-next-bar">
+        <div class="stage-score-note" id="stage3Status">Раундов пройдено: 0 из 3 | Набрано за этап: 0.00 / 1.00</div>
+        <button class="btn-primary" id="toStage4Btn" disabled>
+          ПЕРЕЙТИ К ИНФО-ФИЛЬТРУ ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 4: УРОВЕНЬ 4 — ИНФОРМАЦИОННЫЙ ФИЛЬТР (АНТИФЕЙК, ДО 1.0 БАЛЛА)
+         ====================================================================== -->
+    <section class="screen" id="screen-4">
+      <div class="stage-header">
+        <div class="stage-tag">ЭТАП 4 ИЗ 5 • МАКСИМУМ 1.0 БАЛЛА</div>
+        <h2 class="stage-title">Уровень 4: Информационный фильтр (Антифейк)</h2>
+        <p class="stage-desc">
+          Во время ЧС соцсети заполняются опасными слухами. Отделите научно обоснованные правила выживания 
+          от смертельно опасных фейков.
+        </p>
+      </div>
+
+      <div class="social-post-card" id="factcheckCard">
+        <!-- Пост из соцсети и кнопки Правда / Фейк -->
+      </div>
+
+      <div class="btn-next-bar">
+        <div class="stage-score-note" id="stage4Status">Проверено сообщений: 0 из 4 | Набрано за этап: 0.00 / 1.00</div>
+        <button class="btn-primary" id="toStage5Btn" disabled>
+          ПЕРЕЙТИ К ФИНАЛЬНОМУ ЗАЧЕТУ ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 5: ФИНАЛЬНЫЙ ЗАЧЕТ — КОНТРОЛЬНЫЙ ТЕСТ КУРСАНТА (ДО 1.0 БАЛЛА)
+         ====================================================================== -->
+    <section class="screen" id="screen-5">
+      <div class="stage-header">
+        <div class="stage-tag">ЭТАП 5 ИЗ 5 • МАКСИМУМ 1.0 БАЛЛА (5 × 0.2 БАЛЛА)</div>
+        <h2 class="stage-title">Финальный зачет: Контрольный тест курсанта</h2>
+        <p class="stage-desc">
+          Ответьте на 5 ключевых вопросов по теме ОМП и РХБЗ. Вопросы идут последовательно без возможности возврата.
+        </p>
+      </div>
+
+      <div class="panel-card" id="finalQuizCard">
+        <div class="quiz-progress-dots" id="quizProgressDots"></div>
+        <div id="quizQuestionContainer"></div>
+      </div>
+
+      <div class="btn-next-bar">
+        <div class="stage-score-note" id="stage5Status">Отвечено вопросов: 0 из 5 | Набрано за зачет: 0.00 / 1.00</div>
+        <button class="btn-primary" id="toStage6Btn" disabled>
+          СФОРМИРОВАТЬ ИТОГОВЫЙ ПРОТОКОЛ ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 6: ДЕБРИФИНГ И ИТОГОВЫЙ ПРОТОКОЛ (ОЦЕНКА ДО 5.0 БАЛЛОВ)
+         ====================================================================== -->
+    <section class="screen" id="screen-6">
+      <div class="debrief-hero">
+        <div class="badge-classified">МИССИЯ ЗАВЕРШЕНА • ИТОГОВЫЙ ПРОТОКОЛ</div>
+        <h2 class="stage-title" id="debriefSquadTitle">Отряд: 10 класс</h2>
+
+        <div class="final-grade-circle" id="finalGradeCircle">
+          <span class="final-score-num" id="finalNumericScore">0.0</span>
+          <span class="final-score-max">из 5.0 баллов</span>
+        </div>
+
+        <div class="school-mark-badge" id="schoolMarkText">Оценка: 5 (Отлично)</div>
+        <p class="stage-desc" id="tacticalRankText" style="margin-top:0.5rem; font-weight:600; color:#fff;">
+          Присвоенный ранг: Специалист РХБЗ высшего класса
+        </p>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin-bottom:0.5rem; font-family:var(--font-mono); color:var(--accent-cyan);">
+          ДЕТАЛИЗАЦИЯ РЕЗУЛЬТАТОВ ПО ЭТАПАМ
+        </h3>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Этап миссии</th>
+              <th>Результат</th>
+              <th>Баллы</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody"></tbody>
+        </table>
+
+        <div style="margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <span style="font-size:0.9rem; color:var(--text-muted);" id="debriefTimeSpent">
+            Затраченное время смены: 00:00
+          </span>
+          <button class="btn-primary" id="restartMissionBtn">
+            ↻ НАЧАТЬ НОВУЮ СМЕНУ (СБРОС)
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Скрытая мини-панель управления для учителя (сброс / быстрый переход при необходимости) -->
+  <div class="teacher-dock" title="Панель инструктора (учителя)">
+    <button class="teacher-mini-btn" id="teacherPanicPlusBtn">+Паника</button>
+    <button class="teacher-mini-btn" id="teacherSkipStepBtn">Инструктор: След. этап</button>
+    <button class="teacher-mini-btn" id="teacherResetBtn">Сброс</button>
+  </div>
+
+  <!-- Встроенное модальное окно подтверждения (без browser alert/confirm) -->
+  <div class="modal-backdrop" id="customModal">
+    <div class="modal-window">
+      <h3 id="modalTitle" style="margin-bottom:0.6rem; color:var(--accent-amber); font-family:var(--font-mono);">
+        ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ
+      </h3>
+      <p id="modalMessage" style="color:var(--text-main); line-height:1.5; font-size:0.98rem;"></p>
+      <div class="modal-actions">
+        <button class="icon-btn" id="modalCancelBtn">Отмена</button>
+        <button class="btn-primary" id="modalConfirmBtn">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. СИНТЕЗАТОР ЗВУКОВ ЧЕРЕЗ WEB AUDIO API (БЕЗ ВНЕШНИХ ФАЙЛОВ)
+       ========================================================================== */
+    class TacticalAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // Сирена гражданской обороны «Внимание всем!» (3 секунды)
+      playSiren() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 1.3);
+        osc.frequency.exponentialRampToValueAtTime(360, now + 2.8);
+
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.3);
+        gain.gain.linearRampToValueAtTime(0.14, now + 2.4);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.95);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 3.0);
+      }
+
+      // Короткий треск счетчика Гейгера
+      playGeigerBurst() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const clicks = 14;
+        for (let i = 0; i < clicks; i++) {
+          const delay = Math.random() * 1.1;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = "square";
+          osc.frequency.setValueAtTime(1400 + Math.random() * 900, now);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        }
+      }
+
+      // Сигнал подтверждения (верный выбор)
+      playSuccess() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.24);
+        });
+      }
+
+      // Сигнал ошибки
+      playError() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(175, now);
+        osc.frequency.linearRampToValueAtTime(125, now + 0.32);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+
+      // Финальный аккорд завершения миссии
+      playFinish() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          gain.gain.setValueAtTime(0.14, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.5);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.55);
+        });
+      }
+    }
+
+    const audio = new TacticalAudio();
+
+    /* ==========================================================================
+       2. УЧЕБНЫЕ ДАННЫЕ И СЦЕНАРИИ ВСЕХ 5 ЭТАПОВ (ОБЗР 10 КЛАСС)
+       ========================================================================== */
+
+    // ЭТАП 1: 3 перехваченные разведсводки (макс 1.00 балл -> ~0.33/0.33/0.34)
+    const INTEL_REPORTS = [
+      {
+        id: "intel-1",
+        sector: "СЕКТОР «СЕВЕР-4»",
+        text: "Зафиксирована ослепляющая вспышка, через 12 секунд пришла ударная волна и тепловой импульс. На постах дозиметрии резко возрос гамма-фон, зафиксировано электромагнитное возмущение.",
+        correct: "nuclear",
+        points: 0.34,
+        geiger: true,
+        explanation: "ВЕРНО: Ядерное оружие. Характерная пятерка поражающих факторов: ударная волна, световое излучение, проникающая радиация, радиоактивное заражение и электромагнитный импульс (ЭМИ)."
+      },
+      {
+        id: "intel-2",
+        sector: "СЕКТОР «ПРОМЗОНА-2»",
+        text: "Взрыва большой мощности не было. В низинах стелется желтовато-зеленый туман с резким удушливым запахом. У пострадавших мгновенный спазм дыхательных путей, слезотечение и сужение зрачков (миоз).",
+        correct: "chemical",
+        points: 0.33,
+        geiger: false,
+        explanation: "ВЕРНО: Химическое оружие (отравляющие вещества — ОВ). Отличается быстрым поражением через органы дыхания и кожу, скоплением паров тяжелее воздуха в низинах и характерными симптомами (миоз при ФОВ, удушье при хлоре/фосгене)."
+      },
+      {
+        id: "intel-3",
+        sector: "СЕКТОР «ВОСТОК-9»",
+        text: "Внешних разрушений и запахов нет. Через 36–72 часа после пролета беспилотника с распылителем в городе зафиксирована массовая вспышка высокой температуры у населения и падеж скота.",
+        correct: "biological",
+        points: 0.33,
+        geiger: false,
+        explanation: "ВЕРНО: Биологическое оружие. Главные признаки: наличие скрытого (инкубационного) периода, способность вызывать эпидемии и эпизоотии при отсутствии мгновенного разрушающего эффекта."
+      }
+    ];
+
+    // ЭТАП 2: Арсенал РХБЗ (6 карточек СИЗ и 3 боевые задачи, макс 1.00 балл)
+    const ARSENAL_ITEMS = [
+      { id: "gp7", icon: "😷", name: "Противогаз ГП-7", desc: "Фильтрующий СИЗ органов дыхания, глаз и лица от ОВ, РВ и БА." },
+      { id: "ozk", icon: "🧥", name: "Комплект ОЗК", desc: "Общевойсковой защитный комплект (плащ, чулки, перчатки) для защиты кожи." },
+      { id: "vmp", icon: "🩹", name: "Ватно-марлевая повязка", desc: "Простейший СИЗ от радиоактивной пыли и бактериальных аэрозолей (не защищает от газов!)." },
+      { id: "r2", icon: "🛡️", name: "Респиратор Р-2", desc: "Фильтрующая полумаска для защиты органов дыхания от радиоактивной и грунтовой пыли." },
+      { id: "kimgz", icon: "🧰", name: "Аптечка КИМГЗ / АИ-2", desc: "Комплект индивидуальный медицинский гражданской защиты (антидоты, радиопротекторы)." },
+      { id: "ptm", icon: "🎭", name: "Маска ПТМ-1", desc: "Противопыльная тканевая маска из 4–5 слоев ткани для защиты от пыли." }
+    ];
+
+    const ARSENAL_TASKS = [
+      {
+        title: "ЗАДАЧА 1 ИЗ 3: Выход через зону заражения капельно-жидкими ОВ и радиоактивной пылью",
+        hint: "Требуется полная герметичная защита органов дыхания, глаз и всех кожных покровов. Выберите 2 элемента.",
+        required: ["gp7", "ozk"],
+        points: 0.34,
+        explanation: "Отлично! Противогаз ГП-7 защищает органы дыхания и лицо, а ОЗК изолирует кожные покровы от капельно-жидких отравляющих веществ и радиоактивной пыли."
+      },
+      {
+        title: "ЗАДАЧА 2 ИЗ 3: Срочная эвакуация по запыленной местности (радиоактивная пыль) при отсутствии противогаза",
+        hint: "Отравляющих газов в воздухе нет, главная угроза — вдыхание радиоактивной пыли. Выберите 1 простейшее подручное средство.",
+        required: ["vmp"],
+        points: 0.33,
+        explanation: "Верно! Ватно-марлевая повязка (ВМП) надежно задерживает радиоактивную пыль и бактериальные аэрозоли, но бесполезна против боевых отравляющих газов."
+      },
+      {
+        title: "ЗАДАЧА 3 ИЗ 3: Экстренная профилактика при угрозе радиационного и химического поражения",
+        hint: "Нужно средство для снижения воздействия ионизирующего излучения и нейтрализации ядов в организме. Выберите 1 элемент.",
+        required: ["kimgz"],
+        points: 0.33,
+        explanation: "Верно! Комплект индивидуальный медицинский гражданской защиты (КИМГЗ / АИ-2) содержит радиозащитные препараты, антидоты (против ФОВ) и противорвотные средства."
+      }
+    ];
+
+    // ЭТАП 3: Кризис-менеджмент (3 раунда, макс 1.00 балл)
+    const CRISIS_SEQUENCE_STEPS = [
+      { id: "s1", text: "Услышав завывание сирен, немедленно включить телевизор, радио или смартфон с оповещениями МЧС", order: 1 },
+      { id: "s2", text: "Внимательно прослушать экстренное сообщение о характере угрозы и направлении ветра", order: 2 },
+      { id: "s3", text: "Надеть СИЗ, закрыть окна/вентиляцию (герметизировать помещение) и перекрыть газ/воду", order: 3 },
+      { id: "s4", text: "Действовать строго по инструкции штаба (укрыться в защитном сооружении или эвакуироваться)", order: 4 }
+    ];
+
+    // ЭТАП 4: Информационный фильтр / Антифейк (4 поста по 0.25 балла = 1.00)
+    const FACTCHECK_POSTS = [
+      {
+        author: "@panic_news_24",
+        tag: "СРОЧНЫЙ РЕПОСТ",
+        text: "«Срочно! При радиационной аварии нужно сразу выпить 20 капель обычного спиртового раствора йода из домашней аптечки, запив водой — это полностью спасет от радиации!»",
+        isTrue: false,
+        points: 0.25,
+        explanation: "ОПАСНЫЙ ФЕЙК! Спиртовой раствор йода предназначен только для наружного применения — прием внутрь вызовет тяжелый химический ожог слизистой пищевода и желудка. Для йодной профилактики используют строго таблетки калия йодида по назначению МЧС и только при выбросе радиоактивного йода-131."
+      },
+      {
+        author: "@gorod_chat_help",
+        tag: "СОВЕТ ВЫЖИВАНИЯ",
+        text: "«При выходе из зоны химического заражения нужно двигаться перпендикулярно направлению ветра (поперек потока воздуха), а не по ветру и не навстречу ему».",
+        isTrue: true,
+        points: 0.25,
+        explanation: "ПРАВДА! Движение перпендикулярно направлению ветра позволяет максимально быстро выйти за пределы ширины зараженного облака с минимальной дозой поражения."
+      },
+      {
+        author: "@anon_expert",
+        tag: "ЛАЙФХАК",
+        text: "«Если рядом применили боевое нервно-паралитическое ОВ (зарин или VX), достаточно намочить шарф водой и дышать через него — вода нейтрализует любой газ».",
+        isTrue: false,
+        points: 0.25,
+        explanation: "СМЕРТЕЛЬНЫЙ ФЕЙК! Влажная ткань помогает лишь при задымлении или частично задерживает пары некоторых АХОВ (например, аммиака или хлора в быту), но абсолютно не защищает от боевых отравляющих веществ (ФОВ, иприт). Нужен только исправный фильтрующий или изолирующий противогаз."
+      },
+      {
+        author: "@mchs_official_guide",
+        tag: "ПАМЯТКА ГО",
+        text: "«Перед входом в убежище или жилое помещение после выхода из зоны заражения необходимо снять верхнюю одежду и обувь, оставить их снаружи и провести санитарную обработку открытых участков тела».",
+        isTrue: true,
+        points: 0.25,
+        explanation: "ПРАВДА! Основная часть радиоактивной пыли и капель ОВ оседает на верхней одежде и обуви. Снятие верхнего слоя и частичная санитарная обработка предотвращают занос заражения внутрь укрытия."
+      }
+    ];
+
+    // ЭТАП 5: Финальный контрольный тест (5 вопросов по 0.20 балла = 1.00)
+    const FINAL_QUIZ_QUESTIONS = [
+      {
+        q: "1. В каких единицах в системе СИ измеряется поглощенная доза ионизирующего излучения?",
+        options: ["Грей (Гр)", "Беккерель (Бк)", "Герц (Гц)", "Паскаль (Па)"],
+        correctIndex: 0,
+        explanation: "Поглощенная доза измеряется в Греях (Гр), а эквивалентная и эффективная дозы — в Зивертах (Зв)."
+      },
+      {
+        q: "2. Какой поражающий фактор ядерного взрыва вызывает основные механические разрушения зданий и травмы людей на большом расстоянии?",
+        options: ["Ударная волна", "Электромагнитный импульс", "Наведенная радиация", "Инфразвуковой фон"],
+        correctIndex: 0,
+        explanation: "На ударную волну приходится около 50% энергии ядерного взрыва — она является главным источником разрушений."
+      },
+      {
+        q: "3. К какой группе отравляющих веществ относятся зарин, зоман и VX?",
+        options: [
+          "Нервно-паралитического действия",
+          "Кожно-нарывного действия",
+          "Удушающего действия",
+          "Общеядовитого действия"
+        ],
+        correctIndex: 0,
+        explanation: "Зарин, зоман и VX — фосфорорганические отравляющие вещества (ФОВ) нервно-паралитического действия."
+      },
+      {
+        q: "4. Как называется комплекс мероприятий по удалению радиоактивных веществ с зараженных поверхностей техники, одежды и местности?",
+        options: ["Дезактивация", "Дегазация", "Дезинфекция", "Дератизация"],
+        correctIndex: 0,
+        explanation: "Дезактивация — удаление радиоактивных веществ; дегазация — нейтрализация ОВ; дезинфекция — уничтожение возбудителей болезней."
+      },
+      {
+        q: "5. Куда следует подниматься или спускаться в здании при утечке газообразного хлора (плотность в 2,5 раза тяжелее воздуха)?",
+        options: [
+          "На верхние этажи здания",
+          "В подвал или цокольный этаж",
+          "В подземный паркинг",
+          "В любую низину рядом со зданием"
+        ],
+        correctIndex: 0,
+        explanation: "Хлор тяжелее воздуха, поэтому он стелется по земле и затекает в подвалы. Спасаться нужно на верхних этажах (в отличие от легкого аммиака, при котором уходят вниз)."
+      }
+    ];
+
+    /* ==========================================================================
+       3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ (STATE)
+       ========================================================================== */
+    const state = {
+      currentScreen: 0,
+      squadName: "10 класс",
+      panicLevel: 15,
+      // Таймер урока (40 минут = 2400 сек)
+      lessonSecondsLeft: 40 * 60,
+      lessonTimerRunning: false,
+      lessonTimerInterval: null,
+
+      // Баллы по 5 этапам (каждый до 1.00, сумма до 5.00)
+      scores: {
+        stage1: 0,
+        stage2: 0,
+        stage3: 0,
+        stage4: 0,
+        stage5: 0
+      },
+
+      // Прогресс Этапа 1
+      intelSolvedCount: 0,
+      intelCorrectCount: 0,
+
+      // Прогресс Этапа 2
+      arsenalTaskIndex: 0,
+      arsenalSelectedGear: new Set(),
+      arsenalCorrectCount: 0,
+
+      // Прогресс Этапа 3
+      crisisRoundIndex: 0,
+      crisisRoundSeconds: 60,
+      crisisRoundInterval: null,
+      crisisSequenceChosen: [],
+      crisisCorrectCount: 0,
+
+      // Прогресс Этапа 4
+      factIndex: 0,
+      factCorrectCount: 0,
+
+      // Прогресс Этапа 5
+      quizIndex: 0,
+      quizCorrectCount: 0
+    };
+
+    /* ==========================================================================
+       4. УТИЛИТЫ HUD, БАЛЛОВ И МОДАЛЬНЫХ ОКОН
+       ========================================================================== */
+    function getTotalScore() {
+      const sum =
+        state.scores.stage1 +
+        state.scores.stage2 +
+        state.scores.stage3 +
+        state.scores.stage4 +
+        state.scores.stage5;
+      return Math.min(5.0, Math.round(sum * 10) / 10);
+    }
+
+    function updateHUD() {
+      const total = getTotalScore();
+      document.getElementById("totalScoreDisplay").textContent = `${total.toFixed(1)} / 5.0`;
+
+      // Уровень паники
+      const clampedPanic = Math.max(5, Math.min(100, state.panicLevel));
+      document.getElementById("panicPercentText").textContent = `${clampedPanic}%`;
+      document.getElementById("panicBarFill").style.width = `${clampedPanic}%`;
+
+      // Подсветка шагов 1..6
+      document.querySelectorAll(".step-pill").forEach((pill) => {
+        const step = Number(pill.dataset.step);
+        pill.classList.remove("active", "done");
+        if (step === state.currentScreen) {
+          pill.classList.add("active");
+        } else if (step < state.currentScreen) {
+          pill.classList.add("done");
+        }
+      });
+    }
+
+    function addPanic(amount) {
+      state.panicLevel = Math.min(100, state.panicLevel + amount);
+      updateHUD();
+    }
+
+    function reducePanic(amount) {
+      state.panicLevel = Math.max(5, state.panicLevel - amount);
+      updateHUD();
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function startLessonTimer() {
+      if (state.lessonTimerInterval) clearInterval(state.lessonTimerInterval);
+      state.lessonTimerRunning = true;
+      document.getElementById("timerToggleBtn").textContent = "⏸";
+
+      state.lessonTimerInterval = setInterval(() => {
+        if (!state.lessonTimerRunning) return;
+        if (state.lessonSecondsLeft > 0) {
+          state.lessonSecondsLeft--;
+          document.getElementById("lessonTimerDisplay").textContent = formatTime(state.lessonSecondsLeft);
+        } else {
+          clearInterval(state.lessonTimerInterval);
+        }
+      }, 1000);
+    }
+
+    function toggleLessonTimer() {
+      state.lessonTimerRunning = !state.lessonTimerRunning;
+      document.getElementById("timerToggleBtn").textContent = state.lessonTimerRunning ? "⏸" : "▶";
+    }
+
+    function goToScreen(stepNumber) {
+      // Остановить таймер раунда этапа 3 при уходе с экрана
+      if (state.crisisRoundInterval) {
+        clearInterval(state.crisisRoundInterval);
+        state.crisisRoundInterval = null;
+      }
+
+      state.currentScreen = stepNumber;
+      document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
+      const target = document.getElementById(`screen-${stepNumber}`);
+      if (target) target.classList.add("active");
+
+      const hud = document.getElementById("hudHeader");
+      if (stepNumber === 0) {
+        hud.classList.remove("active");
+        document.body.classList.remove("anti-cheat");
+      } else {
+        hud.classList.add("active");
+        document.body.classList.add("anti-cheat");
+      }
+
+      updateHUD();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (stepNumber === 1) renderStage1();
+      if (stepNumber === 2) renderStage2();
+      if (stepNumber === 3) renderStage3();
+      if (stepNumber === 4) renderStage4();
+      if (stepNumber === 5) renderStage5();
+      if (stepNumber === 6) renderStage6();
+    }
+
+    // Модальное окно подтверждения вместо confirm()
+    function showConfirmModal(title, message, onConfirm) {
+      const backdrop = document.getElementById("customModal");
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalMessage").textContent = message;
+      backdrop.classList.add("open");
+
+      const confirmBtn = document.getElementById("modalConfirmBtn");
+      const cancelBtn = document.getElementById("modalCancelBtn");
+
+      const cleanup = () => {
+        backdrop.classList.remove("open");
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      confirmBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    /* ==========================================================================
+       5. ЭКРАН 0: АКТИВАЦИЯ ПРОТОКОЛА И БРИФИНГ
+       ========================================================================== */
+    document.getElementById("activateProtocolBtn").addEventListener("click", () => {
+      audio.playSiren();
+      document.body.classList.remove("screen-alarm");
+      void document.body.offsetWidth; // перезапуск CSS-анимации
+      document.body.classList.add("screen-alarm");
+
+      const btn = document.getElementById("activateProtocolBtn");
+      btn.textContent = "🚨 ТРЕВОГА АКТИВИРОВАНА";
+      btn.style.animation = "none";
+
+      document.getElementById("briefingBox").classList.add("visible");
+    });
+
+    document.getElementById("startMissionBtn").addEventListener("click", () => {
+      const rawName = document.getElementById("squadInput").value.trim();
+      state.squadName = rawName || "Отряд 10 класса";
+      document.getElementById("hudSquadName").textContent = `Отряд: ${state.squadName}`;
+      audio.playSuccess();
+      startLessonTimer();
+      goToScreen(1);
+    });
+
+    /* ==========================================================================
+       6. ЭКРАН 1: РАЗВЕДКА И ИДЕНТИФИКАЦИЯ ОМП
+       ========================================================================== */
+    function renderStage1() {
+      const container = document.getElementById("intelCardsContainer");
+      if (container.children.length > 0) return; // уже отрисовано
+
+      const weaponTypes = [
+        { key: "nuclear", label: "☢ Ядерное оружие" },
+        { key: "chemical", label: "☣ Химическое оружие (ОВ)" },
+        { key: "biological", label: "🧬 Биологическое оружие" }
+      ];
+
+      INTEL_REPORTS.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "intel-card";
+        card.id = `card-${item.id}`;
+
+        const optionsHtml = weaponTypes
+          .map(
+            (wt) =>
+              `<button class="choice-btn" data-intel="${item.id}" data-choice="${wt.key}">${wt.label}</button>`
+          )
+          .join("");
+
+        card.innerHTML = `
+          <div>
+            <div class="intel-code">
+              <span>${item.sector}</span>
+              <span>СВОДКА #${item.id.split("-")[1]}</span>
+            </div>
+            <div class="intel-report">${item.text}</div>
+          </div>
+          <div>
+            <div class="intel-options">${optionsHtml}</div>
+            <div class="tactical-feedback" id="fb-${item.id}">${item.explanation}</div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll(".choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleIntelChoice(btn));
+      });
+    }
+
+    function handleIntelChoice(btn) {
+      const intelId = btn.dataset.intel;
+      const choice = btn.dataset.choice;
+      const item = INTEL_REPORTS.find((r) => r.id === intelId);
+      const card = document.getElementById(`card-${intelId}`);
+
+      if (!item || card.dataset.solved === "1") return;
+      card.dataset.solved = "1";
+
+      const allBtns = card.querySelectorAll(".choice-btn");
+      allBtns.forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.choice === item.correct) {
+          b.classList.add("correct");
+        }
+      });
+
+      state.intelSolvedCount++;
+
+      if (choice === item.correct) {
+        card.classList.add("solved-correct");
+        state.intelCorrectCount++;
+        state.scores.stage1 = Math.min(1.0, +(state.scores.stage1 + item.points).toFixed(2));
+        reducePanic(4);
+        if (item.geiger) {
+          audio.playGeigerBurst();
+        } else {
+          audio.playSuccess();
+        }
+      } else {
+        btn.classList.add("wrong");
+        card.classList.add("solved-wrong");
+        addPanic(10);
+        audio.playError();
+      }
+
+      document.getElementById(`fb-${intelId}`).classList.add("show");
+      document.getElementById("stage1Status").textContent =
+        `Разобрано сводок: ${state.intelSolvedCount} из 3 | Набрано за этап: ${state.scores.stage1.toFixed(2)} / 1.00`;
+
+      updateHUD();
+
+      if (state.intelSolvedCount === INTEL_REPORTS.length) {
+        document.getElementById("toStage2Btn").disabled = false;
+      }
+    }
+
+    document.getElementById("toStage2Btn").addEventListener("click", () => goToScreen(2));
+
+    /* ==========================================================================
+       7. ЭКРАН 2: АРСЕНАЛ РХБЗ — ПОДБОР ЭКИПИРОВКИ
+       ========================================================================== */
+    function renderStage2() {
+      renderArsenalTask();
+    }
+
+    function renderArsenalTask() {
+      const task = ARSENAL_TASKS[state.arsenalTaskIndex];
+      state.arsenalSelectedGear.clear();
+
+      document.getElementById("arsenalTaskBox").innerHTML = `
+        <div class="task-counter">БОЕВАЯ ЗАДАЧА ${state.arsenalTaskIndex + 1} ИЗ ${ARSENAL_TASKS.length}</div>
+        <div class="task-prompt">${task.title}</div>
+        <div class="task-hint">${task.hint}</div>
+      `;
+
+      const grid = document.getElementById("gearGridContainer");
+      grid.innerHTML = ARSENAL_ITEMS.map(
+        (gear) => `
+        <div class="gear-card" data-gear="${gear.id}">
+          <span class="gear-icon">${gear.icon}</span>
+          <div class="gear-name">${gear.name}</div>
+          <div class="gear-desc">${gear.desc}</div>
+        </div>
+      `
+      ).join("");
+
+      const fb = document.getElementById("arsenalFeedback");
+      fb.classList.remove("show");
+      fb.textContent = "";
+
+      const submitBtn = document.getElementById("submitGearBtn");
+      const nextBtn = document.getElementById("nextGearTaskBtn");
+      submitBtn.style.display = "inline-flex";
+      submitBtn.disabled = false;
+      nextBtn.style.display = "none";
+
+      grid.querySelectorAll(".gear-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          if (submitBtn.disabled) return;
+          const id = card.dataset.gear;
+          if (state.arsenalSelectedGear.has(id)) {
+            state.arsenalSelectedGear.delete(id);
+            card.classList.remove("selected");
+          } else {
+            state.arsenalSelectedGear.add(id);
+            card.classList.add("selected");
+          }
+        });
+      });
+    }
+
+    document.getElementById("submitGearBtn").addEventListener("click", () => {
+      const task = ARSENAL_TASKS[state.arsenalTaskIndex];
+      const selected = Array.from(state.arsenalSelectedGear);
+
+      if (selected.length === 0) {
+        audio.playError();
+        const fb = document.getElementById("arsenalFeedback");
+        fb.textContent = "Выберите хотя бы один элемент экипировки из арсенала!";
+        fb.classList.add("show");
+        return;
+      }
+
+      const submitBtn = document.getElementById("submitGearBtn");
+      submitBtn.disabled = true;
+
+      const isExactMatch =
+        selected.length === task.required.length &&
+        task.required.every((reqId) => state.arsenalSelectedGear.has(reqId));
+
+      const fb = document.getElementById("arsenalFeedback");
+      if (isExactMatch) {
+        state.arsenalCorrectCount++;
+        state.scores.stage2 = Math.min(1.0, +(state.scores.stage2 + task.points).toFixed(2));
+        reducePanic(4);
+        audio.playSuccess();
+        fb.innerHTML = `<strong style="color:var(--accent-green);">✔ КОМПЛЕКТ ПРИНЯТ:</strong> ${task.explanation}`;
+      } else {
+        addPanic(10);
+        audio.playError();
+        const rightNames = task.required
+          .map((id) => ARSENAL_ITEMS.find((g) => g.id === id).name)
+          .join(" + ");
+        fb.innerHTML = `<strong style="color:var(--accent-red);">✖ ОШИБКА ПОДБОРА:</strong> Для этой задачи требовалось: <strong>${rightNames}</strong>. ${task.explanation}`;
+      }
+      fb.classList.add("show");
+
+      const completed = state.arsenalTaskIndex + 1;
+      document.getElementById("stage2Status").textContent =
+        `Задач выполнено: ${completed} из 3 | Набрано за этап: ${state.scores.stage2.toFixed(2)} / 1.00`;
+      updateHUD();
+
+      if (completed < ARSENAL_TASKS.length) {
+        document.getElementById("nextGearTaskBtn").style.display = "inline-flex";
+      } else {
+        document.getElementById("toStage3Btn").disabled = false;
+      }
+    });
+
+    document.getElementById("nextGearTaskBtn").addEventListener("click", () => {
+      state.arsenalTaskIndex++;
+      renderArsenalTask();
+    });
+
+    document.getElementById("toStage3Btn").addEventListener("click", () => goToScreen(3));
+
+    /* ==========================================================================
+       8. ЭКРАН 3: КРИЗИС-МЕНЕДЖМЕНТ (3 РАУНДА С ТАЙМЕРОМ)
+       ========================================================================== */
+    function renderStage3() {
+      renderCrisisRound();
+    }
+
+    function startCrisisRoundClock(onTimeout) {
+      if (state.crisisRoundInterval) clearInterval(state.crisisRoundInterval);
+      state.crisisRoundSeconds = 60;
+      document.getElementById("crisisRoundClock").textContent = "60";
+
+      state.crisisRoundInterval = setInterval(() => {
+        state.crisisRoundSeconds--;
+        document.getElementById("crisisRoundClock").textContent = String(state.crisisRoundSeconds);
+        if (state.crisisRoundSeconds <= 0) {
+          clearInterval(state.crisisRoundInterval);
+          onTimeout();
+        }
+      }, 1000);
+    }
+
+    function renderCrisisRound() {
+      const idx = state.crisisRoundIndex;
+      const content = document.getElementById("crisisRoundContent");
+      const fb = document.getElementById("crisisFeedback");
+      const nextBtn = document.getElementById("nextCrisisRoundBtn");
+
+      fb.classList.remove("show");
+      fb.innerHTML = "";
+      nextBtn.style.display = "none";
+
+      // РАУНД 1: Порядок действий при сигнале «Внимание всем!»
+      if (idx === 0) {
+        document.getElementById("crisisRoundTitle").textContent =
+          "РАУНД 1 ИЗ 3: ПРОЗВУЧАЛ СИГНАЛ «ВНИМАНИЕ ВСЕМ!»";
+
+        // Перемешиваем шаги фиксированно для наглядности
+        const shuffled = [
+          CRISIS_SEQUENCE_STEPS[2],
+          CRISIS_SEQUENCE_STEPS[0],
+          CRISIS_SEQUENCE_STEPS[3],
+          CRISIS_SEQUENCE_STEPS[1]
+        ];
+        state.crisisSequenceChosen = [];
+
+        content.innerHTML = `
+          <p style="margin-bottom:0.75rem; font-size:1.05rem;">
+            Нажимайте на действия <strong>строго в правильном порядке</strong> (от 1-го шага к 4-му):
+          </p>
+          <div class="sequence-list" id="seqList">
+            ${shuffled
+              .map(
+                (st) => `
+              <div class="seq-item" data-step-id="${st.id}" data-order="${st.order}">
+                <span class="seq-badge">?</span>
+                <span>${st.text}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+          <button class="icon-btn" id="resetSeqBtn">↺ Сбросить порядок</button>
+        `;
+
+        const updateSeqVisuals = () => {
+          content.querySelectorAll(".seq-item").forEach((el) => {
+            const pos = state.crisisSequenceChosen.indexOf(el.dataset.stepId);
+            el.querySelector(".seq-badge").textContent = pos >= 0 ? String(pos + 1) : "?";
+          });
+        };
+
+        document.getElementById("resetSeqBtn").onclick = () => {
+          state.crisisSequenceChosen = [];
+          updateSeqVisuals();
+        };
+
+        content.querySelectorAll(".seq-item").forEach((el) => {
+          el.addEventListener("click", () => {
+            if (el.classList.contains("locked")) return;
+            const stepId = el.dataset.stepId;
+            if (state.crisisSequenceChosen.includes(stepId)) return;
+
+            state.crisisSequenceChosen.push(stepId);
+            updateSeqVisuals();
+
+            if (state.crisisSequenceChosen.length === 4) {
+              clearInterval(state.crisisRoundInterval);
+              content.querySelectorAll(".seq-item").forEach((item) => item.classList.add("locked"));
+              document.getElementById("resetSeqBtn").disabled = true;
+
+              const isCorrectOrder =
+                state.crisisSequenceChosen[0] === "s1" &&
+                state.crisisSequenceChosen[1] === "s2" &&
+                state.crisisSequenceChosen[2] === "s3" &&
+                state.crisisSequenceChosen[3] === "s4";
+
+              finishCrisisRound(
+                isCorrectOrder,
+                0.34,
+                "Алгоритм выполнен безупречно: 1) Включить каналы связи → 2) Прослушать сводку → 3) Надеть СИЗ и герметизировать помещение → 4) Действовать по инструкции.",
+                "Нарушен порядок действий! При сигнале «Внимание всем!» первым делом включают ТВ/радио, чтобы узнать тип угрозы, прежде чем бежать или герметизировать окна."
+              );
+            }
+          });
+        });
+
+        startCrisisRoundClock(() => {
+          finishCrisisRound(false, 0.34, "", "Время раунда истекло! Задержка при сигнале оповещения опасна.");
+        });
+      }
+
+      // РАУНД 2: Интерактивная схема здания и ветра при выбросе ХЛОРА
+      if (idx === 1) {
+        document.getElementById("crisisRoundTitle").textContent =
+          "РАУНД 2 ИЗ 3: АВАРИЯ НА ХИМКОМБИНАТЕ — ВЫБРОС ХЛОРА";
+
+        content.innerHTML = `
+          <p style="margin-bottom:0.5rem; font-size:1.05rem;">
+            Произошла разгерметизация цистерны с <strong>хлором</strong> (газ в 2,5 раза тяжелее воздуха). 
+            Нажмите на <strong>безопасный сектор укрытия</strong> на тактической схеме здания:
+          </p>
+
+          <svg class="tactical-map-svg" viewBox="0 0 700 260" role="img" aria-label="Схема здания и направления ветра">
+            <!-- Направление ветра -->
+            <defs>
+              <marker id="arrowWind" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+              </marker>
+            </defs>
+            <line x1="30" y1="45" x2="175" y2="45" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrowWind)" />
+            <text x="30" y="28" fill="#38bdf8" font-family="monospace" font-size="14" font-weight="bold">ВЕТЕР ➔</text>
+
+            <!-- Облако хлора -->
+            <ellipse cx="135" cy="185" rx="95" ry="38" fill="rgba(163, 230, 53, 0.28)" stroke="#a3e635" stroke-dasharray="5,5" />
+            <text x="72" y="190" fill="#bef264" font-family="monospace" font-size="13" font-weight="bold">ОБЛАКО ХЛОРА</text>
+
+            <!-- Здание -->
+            <rect x="270" y="30" width="230" height="205" rx="8" fill="#131f33" stroke="#475569" stroke-width="2" />
+
+            <!-- Зона А: Верхние этажи (Верный выбор) -->
+            <g class="map-zone-btn" data-zone="upper">
+              <rect x="285" y="42" width="200" height="54" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+              <text x="385" y="66" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="bold">
+                ВЕРХНИЕ ЭТАЖИ (4–5 ЭТАЖ)
+              </text>
+              <text x="385" y="84" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">
+                [НАЖАТЬ ДЛЯ ВЫБОРА]
+              </text>
+            </g>
+
+            <!-- Зона Б: 1 этаж / холл -->
+            <g class="map-zone-btn" data-zone="ground">
+              <rect x="285" y="106" width="200" height="54" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+              <text x="385" y="130" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="bold">
+                ПЕРВЫЙ ЭТАЖ И ВХОДНОЙ ХОЛЛ
+              </text>
+              <text x="385" y="148" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">
+                [НАЖАТЬ ДЛЯ ВЫБОРА]
+              </text>
+            </g>
+
+            <!-- Зона В: Подвал -->
+            <g class="map-zone-btn" data-zone="basement">
+              <rect x="285" y="170" width="200" height="54" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+              <text x="385" y="194" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="bold">
+                ПОДВАЛ И ЦОКОЛЬНЫЙ ЭТАЖ
+              </text>
+              <text x="385" y="212" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">
+                [НАЖАТЬ ДЛЯ ВЫБОРА]
+              </text>
+            </g>
+
+            <!-- Зона Г: Низина по ветру -->
+            <g class="map-zone-btn" data-zone="lowland">
+              <rect x="530" y="155" width="145" height="75" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+              <text x="602" y="185" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="bold">
+                ОВРАГ / НИЗИНА
+              </text>
+              <text x="602" y="205" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">
+                ПО ВЕТРУ
+              </text>
+            </g>
+          </svg>
+        `;
+
+        let zoneAnswered = false;
+        content.querySelectorAll(".map-zone-btn").forEach((zoneEl) => {
+          zoneEl.addEventListener("click", () => {
+            if (zoneAnswered) return;
+            zoneAnswered = true;
+            clearInterval(state.crisisRoundInterval);
+
+            const isCorrect = zoneEl.dataset.zone === "upper";
+            finishCrisisRound(
+              isCorrect,
+              0.33,
+              "Верно! Хлор в 2,5 раза тяжелее воздуха, поэтому он стелется по земле, заполняет подвалы и овраги. Подъем на верхние этажи с герметизацией окон — правильное решение.",
+              "Ошибка! Хлор тяжелее воздуха — он концентрируется у земли, в подвалах и низинах. Подниматься нужно на верхние этажи!"
+            );
+          });
+        });
+
+        startCrisisRoundClock(() => {
+          if (zoneAnswered) return;
+          zoneAnswered = true;
+          finishCrisisRound(false, 0.33, "", "Время вышло! Облако хлора накрыло незащищенный сектор.");
+        });
+      }
+
+      // РАУНД 3: Внезапная вводная «ЧЕРНЫЙ ЛЕБЕДЬ»
+      if (idx === 2) {
+        document.getElementById("crisisRoundTitle").textContent =
+          "РАУНД 3 ИЗ 3: ВНЕЗАПНАЯ ВВОДНАЯ «ЧЕРНЫЙ ЛЕБЕДЬ»";
+
+        const swanChoices = [
+          {
+            key: "a",
+            text: "Задержать дыхание, закрыть глаза, зажать ладонью поврежденное место/гофротрубку или прижать лицевую часть к лицу и немедленно выйти из зараженной зоны (или заменить маску на исправную)",
+            correct: true
+          },
+          {
+            key: "b",
+            text: "Сразу снять противогаз полностью, чтобы осмотреть клапан на свету и попытаться заклеить его скотчем прямо в облаке ОВ",
+            correct: false
+          },
+          {
+            key: "c",
+            text: "Продолжать спокойно выполнять задачу в порванном противогазе, делая глубокие вдохи, чтобы быстрее закончить работу",
+            correct: false
+          }
+        ];
+
+        content.innerHTML = `
+          <div class="black-swan-banner">
+            <div style="font-family:var(--font-mono); color:var(--accent-red); font-weight:800; margin-bottom:0.35rem;">
+              ⚠ КРИТИЧЕСКИЙ ИНЦИДЕНТ В ЗОНЕ ЗАРАЖЕНИЯ!
+            </div>
+            <p style="font-size:1.05rem; line-height:1.5;">
+              Во время выхода из зараженного сектора у одного из бойцов отряда порвалась лицевая часть (или вырван клапан вдоха) противогаза. 
+              Ваши экстренные действия?
+            </p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:0.65rem;">
+            ${swanChoices
+              .map(
+                (c) => `<button class="choice-btn" data-swan="${c.key}">${c.text}</button>`
+              )
+              .join("")}
+          </div>
+        `;
+
+        let swanAnswered = false;
+        content.querySelectorAll(".choice-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (swanAnswered) return;
+            swanAnswered = true;
+            clearInterval(state.crisisRoundInterval);
+
+            const picked = swanChoices.find((c) => c.key === btn.dataset.swan);
+            content.querySelectorAll(".choice-btn").forEach((b) => {
+              b.disabled = true;
+              const obj = swanChoices.find((c) => c.key === b.dataset.swan);
+              if (obj.correct) b.classList.add("correct");
+            });
+            if (!picked.correct) btn.classList.add("wrong");
+
+            finishCrisisRound(
+              picked.correct,
+              0.33,
+              "Отличная реакция! При повреждении противогаза в зараженной атмосфере необходимо задержать дыхание, зажмурить глаза, зажать разрыв рукой и срочно выйти из зоны заражения (или заменить лицевую часть на задержке дыхания).",
+              "Критическая ошибка! Снятие противогаза в зоне ОВ приведет к мгновенному поражению дыхательных путей и глаз."
+            );
+          });
+        });
+
+        startCrisisRoundClock(() => {
+          if (swanAnswered) return;
+          swanAnswered = true;
+          finishCrisisRound(false, 0.33, "", "Время вышло! Промедление при разгерметизации СИЗ недопустимо.");
+        });
+      }
+    }
+
+    function finishCrisisRound(isCorrect, points, okText, failText) {
+      const fb = document.getElementById("crisisFeedback");
+      if (isCorrect) {
+        state.crisisCorrectCount++;
+        state.scores.stage3 = Math.min(1.0, +(state.scores.stage3 + points).toFixed(2));
+        reducePanic(4);
+        audio.playSuccess();
+        fb.innerHTML = `<strong style="color:var(--accent-green);">✔ РЕШЕНИЕ ПРИНЯТО:</strong> ${okText}`;
+      } else {
+        addPanic(12);
+        audio.playError();
+        fb.innerHTML = `<strong style="color:var(--accent-red);">✖ ОШИБКА ШТАБА:</strong> ${failText}`;
+      }
+      fb.classList.add("show");
+
+      const completed = state.crisisRoundIndex + 1;
+      document.getElementById("stage3Status").textContent =
+        `Раундов пройдено: ${completed} из 3 | Набрано за этап: ${state.scores.stage3.toFixed(2)} / 1.00`;
+      updateHUD();
+
+      if (completed < 3) {
+        document.getElementById("nextCrisisRoundBtn").style.display = "inline-flex";
+      } else {
+        document.getElementById("toStage4Btn").disabled = false;
+      }
+    }
+
+    document.getElementById("nextCrisisRoundBtn").addEventListener("click", () => {
+      state.crisisRoundIndex++;
+      renderCrisisRound();
+    });
+
+    document.getElementById("toStage4Btn").addEventListener("click", () => goToScreen(4));
+
+    /* ==========================================================================
+       9. ЭКРАН 4: ИНФОРМАЦИОННЫЙ ФИЛЬТР (АНТИФЕЙК)
+       ========================================================================== */
+    function renderStage4() {
+      renderFactPost();
+    }
+
+    function renderFactPost() {
+      const post = FACTCHECK_POSTS[state.factIndex];
+      const card = document.getElementById("factcheckCard");
+
+      card.innerHTML = `
+        <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--accent-cyan); margin-bottom:0.75rem;">
+          СООБЩЕНИЕ ${state.factIndex + 1} ИЗ ${FACTCHECK_POSTS.length} • ${post.tag}
+        </div>
+        <div class="post-author">
+          <div class="post-avatar">TG</div>
+          <div>
+            <div style="font-weight:700;">${post.author}</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">Пересланное сообщение в локальном чате</div>
+          </div>
+        </div>
+        <div class="post-body">${post.text}</div>
+        <div class="factcheck-actions">
+          <button class="btn-fact-true" id="factTrueBtn">✔ ЭТО ПРАВДА</button>
+          <button class="btn-fact-fake" id="factFakeBtn">✖ ЭТО ФЕЙК</button>
+        </div>
+        <div class="tactical-feedback" id="factFeedback"></div>
+        <div style="margin-top:1rem;">
+          <button class="btn-primary" id="nextFactBtn" style="display:none;">СЛЕДУЮЩЕЕ СООБЩЕНИЕ ➔</button>
+        </div>
+      `;
+
+      const handleFactAnswer = (userSaysTrue) => {
+        document.getElementById("factTrueBtn").disabled = true;
+        document.getElementById("factFakeBtn").disabled = true;
+
+        const isCorrect = userSaysTrue === post.isTrue;
+        const fb = document.getElementById("factFeedback");
+
+        if (isCorrect) {
+          state.factCorrectCount++;
+          state.scores.stage4 = Math.min(1.0, +(state.scores.stage4 + post.points).toFixed(2));
+          reducePanic(3);
+          audio.playSuccess();
+          fb.innerHTML = `<strong style="color:var(--accent-green);">✔ ВЕРНАЯ ОЦЕНКА:</strong> ${post.explanation}`;
+        } else {
+          addPanic(9);
+          audio.playError();
+          fb.innerHTML = `<strong style="color:var(--accent-red);">✖ ОШИБКА ФИЛЬТРА:</strong> ${post.explanation}`;
+        }
+        fb.classList.add("show");
+
+        const checked = state.factIndex + 1;
+        document.getElementById("stage4Status").textContent =
+          `Проверено сообщений: ${checked} из 4 | Набрано за этап: ${state.scores.stage4.toFixed(2)} / 1.00`;
+        updateHUD();
+
+        if (checked < FACTCHECK_POSTS.length) {
+          document.getElementById("nextFactBtn").style.display = "inline-flex";
+          document.getElementById("nextFactBtn").onclick = () => {
+            state.factIndex++;
+            renderFactPost();
+          };
+        } else {
+          document.getElementById("toStage5Btn").disabled = false;
+        }
+      };
+
+      document.getElementById("factTrueBtn").onclick = () => handleFactAnswer(true);
+      document.getElementById("factFakeBtn").onclick = () => handleFactAnswer(false);
+    }
+
+    document.getElementById("toStage5Btn").addEventListener("click", () => goToScreen(5));
+
+    /* ==========================================================================
+       10. ЭКРАН 5: ФИНАЛЬНЫЙ ЗАЧЕТ (5 ВОПРОСОВ ПО 0.2 БАЛЛА)
+       ========================================================================== */
+    function renderStage5() {
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const dotsWrap = document.getElementById("quizProgressDots");
+      if (dotsWrap.children.length === 0) {
+        FINAL_QUIZ_QUESTIONS.forEach((_, idx) => {
+          const d = document.createElement("div");
+          d.className = "q-dot";
+          d.id = `qdot-${idx}`;
+          dotsWrap.appendChild(d);
+        });
+      }
+
+      const currentDot = document.getElementById(`qdot-${state.quizIndex}`);
+      if (currentDot) currentDot.classList.add("active");
+
+      const qObj = FINAL_QUIZ_QUESTIONS[state.quizIndex];
+      const container = document.getElementById("quizQuestionContainer");
+
+      container.innerHTML = `
+        <div style="font-family:var(--font-mono); font-size:0.85rem; color:var(--accent-cyan); margin-bottom:0.5rem;">
+          КОНТРОЛЬНЫЙ ВОПРОС ${state.quizIndex + 1} ИЗ ${FINAL_QUIZ_QUESTIONS.length} (+0.20 БАЛЛА)
+        </div>
+        <h3 style="font-size:1.2rem; margin-bottom:1rem; line-height:1.4;">${qObj.q}</h3>
+        <div style="display:flex; flex-direction:column; gap:0.65rem;">
+          ${qObj.options
+            .map(
+              (opt, i) => `<button class="choice-btn" data-qopt="${i}">${opt}</button>`
+            )
+            .join("")}
+        </div>
+        <div class="tactical-feedback" id="quizFeedback"></div>
+        <div style="margin-top:1rem;">
+          <button class="btn-primary" id="nextQuizQuestionBtn" style="display:none;">СЛЕДУЮЩИЙ ВОПРОС ➔</button>
+        </div>
+      `;
+
+      container.querySelectorAll(".choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosenIdx = Number(btn.dataset.qopt);
+          container.querySelectorAll(".choice-btn").forEach((b, idx) => {
+            b.disabled = true;
+            if (idx === qObj.correctIndex) b.classList.add("correct");
+          });
+
+          const dot = document.getElementById(`qdot-${state.quizIndex}`);
+          dot.classList.remove("active");
+
+          const fb = document.getElementById("quizFeedback");
+          const isCorrect = chosenIdx === qObj.correctIndex;
+
+          if (isCorrect) {
+            state.quizCorrectCount++;
+            state.scores.stage5 = Math.min(1.0, +(state.scores.stage5 + 0.2).toFixed(2));
+            dot.classList.add("correct");
+            reducePanic(3);
+            audio.playSuccess();
+            fb.innerHTML = `<strong style="color:var(--accent-green);">✔ ВЕРНО (+0.20 балла):</strong> ${qObj.explanation}`;
+          } else {
+            btn.classList.add("wrong");
+            dot.classList.add("wrong");
+            addPanic(8);
+            audio.playError();
+            fb.innerHTML = `<strong style="color:var(--accent-red);">✖ НЕВЕРНО:</strong> ${qObj.explanation}`;
+          }
+          fb.classList.add("show");
+
+          const answeredCount = state.quizIndex + 1;
+          document.getElementById("stage5Status").textContent =
+            `Отвечено вопросов: ${answeredCount} из 5 | Набрано за зачет: ${state.scores.stage5.toFixed(2)} / 1.00`;
+          updateHUD();
+
+          if (answeredCount < FINAL_QUIZ_QUESTIONS.length) {
+            const nextQBtn = document.getElementById("nextQuizQuestionBtn");
+            nextQBtn.style.display = "inline-flex";
+            nextQBtn.onclick = () => {
+              state.quizIndex++;
+              renderQuizQuestion();
+            };
+          } else {
+            document.getElementById("toStage6Btn").disabled = false;
+          }
+        });
+      });
+    }
+
+    document.getElementById("toStage6Btn").addEventListener("click", () => goToScreen(6));
+
+    /* ==========================================================================
+       11. ЭКРАН 6: ДЕБРИФИНГ И ИТОГОВЫЙ ПРОТОКОЛ (ДО 5.0 БАЛЛОВ)
+       ========================================================================== */
+    function renderStage6() {
+      if (state.lessonTimerInterval) clearInterval(state.lessonTimerInterval);
+      audio.playFinish();
+
+      const total = getTotalScore();
+      document.getElementById("debriefSquadTitle").textContent = `Отряд: ${state.squadName}`;
+      document.getElementById("finalNumericScore").textContent = total.toFixed(1);
+
+      const circle = document.getElementById("finalGradeCircle");
+      const markBadge = document.getElementById("schoolMarkText");
+      const rankText = document.getElementById("tacticalRankText");
+
+      let schoolMark = "";
+      let rank = "";
+      let color = "var(--accent-green)";
+
+      if (total >= 4.5) {
+        schoolMark = "Итоговая отметка: 5 (Отлично)";
+        rank = "Присвоенный ранг: Специалист РХБЗ высшего класса";
+        color = "var(--accent-green)";
+      } else if (total >= 3.5) {
+        schoolMark = "Итоговая отметка: 4 (Хорошо)";
+        rank = "Присвоенный ранг: Оперативник кризисного штаба";
+        color = "var(--accent-cyan)";
+      } else if (total >= 2.5) {
+        schoolMark = "Итоговая отметка: 3 (Удовлетворительно)";
+        rank = "Присвоенный ранг: Стажер службы гражданской обороны";
+        color = "var(--accent-amber)";
+      } else {
+        schoolMark = "Итоговая отметка: 2 (Неудовлетворительно — требуется пересдача)";
+        rank = "Присвоенный ранг: Курсант (протокол безопасности не выполнен)";
+        color = "var(--accent-red)";
+      }
+
+      circle.style.borderColor = color;
+      markBadge.textContent = schoolMark;
+      markBadge.style.borderColor = color;
+      markBadge.style.color = color;
+      rankText.textContent = rank;
+
+      const rows = [
+        {
+          name: "1. Разведка и идентификация ОМП",
+          stat: `Верно определено сводок: ${state.intelCorrectCount} из 3`,
+          pts: state.scores.stage1.toFixed(2)
+        },
+        {
+          name: "2. Арсенал РХБЗ — Подбор СИЗ",
+          stat: `Верно укомплектовано задач: ${state.arsenalCorrectCount} из 3`,
+          pts: state.scores.stage2.toFixed(2)
+        },
+        {
+          name: "3. Кризис-менеджмент и алгоритм ГО",
+          stat: `Успешно пройдено раундов: ${state.crisisCorrectCount} из 3`,
+          pts: state.scores.stage3.toFixed(2)
+        },
+        {
+          name: "4. Информационный фильтр (Антифейк)",
+          stat: `Верно распознано сообщений: ${state.factCorrectCount} из 4`,
+          pts: state.scores.stage4.toFixed(2)
+        },
+        {
+          name: "5. Финальный контрольный тест",
+          stat: `Правильных ответов: ${state.quizCorrectCount} из 5`,
+          pts: state.scores.stage5.toFixed(2)
+        }
+      ];
+
+      document.getElementById("summaryTableBody").innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td style="color:var(--text-muted);">${r.stat}</td>
+            <td style="font-family:var(--font-mono); font-weight:700; color:var(--accent-cyan);">
+              ${r.pts} / 1.00
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+
+      const spentSeconds = 40 * 60 - state.lessonSecondsLeft;
+      document.getElementById("debriefTimeSpent").textContent =
+        `Затраченное время смены: ${formatTime(spentSeconds)} | Итоговый уровень паники: ${state.panicLevel}%`;
+    }
+
+    /* ==========================================================================
+       12. УПРАВЛЕНИЕ ЗВУКОМ, ТАЙМЕРОМ, КНОПКАМИ УЧИТЕЛЯ И ЗАЩИТОЙ ВКЛАДКИ
+       ========================================================================== */
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      const isMuted = audio.toggleMute();
+      e.target.textContent = isMuted ? "🔇 БЕЗ ЗВУКА" : "🔊 ЗВУК";
+      e.target.classList.toggle("muted", isMuted);
+    });
+
+    document.getElementById("timerToggleBtn").addEventListener("click", toggleLessonTimer);
+
+    document.getElementById("restartMissionBtn").addEventListener("click", () => {
+      showConfirmModal(
+        "НАЧАТЬ НОВУЮ СМЕНУ?",
+        "Текущие баллы и прогресс класса будут обнулены для запуска тренажера с новой группой.",
+        () => location.reload()
+      );
+    });
+
+    // Мини-кнопки инструктора (учителя)
+    document.getElementById("teacherPanicPlusBtn").addEventListener("click", () => {
+      addPanic(10);
+      audio.playError();
+    });
+
+    document.getElementById("teacherSkipStepBtn").addEventListener("click", () => {
+      if (state.currentScreen < 6) {
+        goToScreen(state.currentScreen + 1);
+      }
+    });
+
+    document.getElementById("teacherResetBtn").addEventListener("click", () => {
+      showConfirmModal(
+        "СБРОС СИМУЛЯТОРА",
+        "Вы уверены, что хотите сбросить прогресс и вернуться на стартовый экран?",
+        () => location.reload()
+      );
+    });
+
+    // Защита от случайного закрытия/обновления вкладки во время активного урока
+    window.addEventListener("beforeunload", (e) => {
+      if (state.currentScreen > 0 && state.currentScreen < 6) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+  </script>
+</body>
+</html>
